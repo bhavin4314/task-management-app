@@ -1,0 +1,43 @@
+# MacOS
+.DS_Store
+
+# Android
+.gradle
+local.properties
+*.iml
+*.hprof
+.cxx/
+*.keystore
+!debug.keystore
+build/
+
+# iOS
+**/Pods/
+DerivedData/
+build/
+*.pbxuser
+*.perspectivev3
+xcuserdata/
+
+# Node
+node_modules/
+npm-debug.log
+.npm
+
+# Ruby / CocoaPods
+/vendor/bundle/
+.bundle/
+
+# Environment Variables
+.env
+*.env
+
+# IDE - Visual Studio Code
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# Metro
+.metro-health-check*

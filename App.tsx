@@ -12,6 +12,7 @@ import RootNavigator from './src/navigation/RootNavigator';
 import ToastManager from 'toastify-react-native';
 import { enableScreens } from 'react-native-screens';
 import { LoadingProvider } from './src/context/LoadingContext';
+import { usePushNotifications } from './src/hooks/usePushNotifications';
 
 enableScreens(true);
 
@@ -27,6 +28,7 @@ function App() {
 }
 
 function AppContent() {
+  usePushNotifications();
 
   return (
     <View style={styles.container}>

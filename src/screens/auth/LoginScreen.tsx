@@ -26,7 +26,7 @@ const LoginScreen = ({ navigation }: LoginProps) => {
     setIsLoading(true);
     try {
       await auth().signInWithEmailAndPassword(data.email, data.password);
-      
+
     } catch (error: any) {
       console.log('Login Error:', error);
       let errorMessage = 'Login failed. Please check your credentials.';
@@ -36,7 +36,7 @@ const LoginScreen = ({ navigation }: LoginProps) => {
       if (code && (code.includes('invalid-credential') || code.includes('user-not-found') || code.includes('wrong-password'))) {
         errorMessage = 'Invalid email or password.';
       } else if (error.message) {
-        
+
         errorMessage = error.message.replace(/\[|\]/g, '').split(' ').slice(1).join(' ') || error.message;
       }
 
@@ -67,9 +67,9 @@ const LoginScreen = ({ navigation }: LoginProps) => {
         error={errors.password?.message}
       />
 
-      <TouchableOpacity onPress={() => navigation.navigate('ForgotPassword')}>
+      {/* <TouchableOpacity onPress={() => navigation.navigate('ForgotPassword')}>
         <Text style={authStyles.link}>Forgot password?</Text>
-      </TouchableOpacity>
+      </TouchableOpacity> */}
 
       <TouchableOpacity
         style={[authStyles.button, isLoading && authStyles.buttonDisabled]}

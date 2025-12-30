@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -6,15 +6,18 @@ import {
   ScrollView,
   TouchableOpacity,
   SafeAreaView,
-  TextInput,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import auth from '@react-native-firebase/auth';
 import firestore from '@react-native-firebase/firestore';
 import { Toast } from 'toastify-react-native';
 import { yupResolver } from '@hookform/resolvers/yup';
+import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Image } from 'react-native';
 
 import { colors } from '../theme/colors';
 import { useAuth } from '../hooks/useAuth';
@@ -34,13 +37,14 @@ const ProfileScreen = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [profileImage, setProfileImage] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
 
   const {
     control,
     handleSubmit,
     reset,
     watch,
-    formState: { errors },
   } = useForm<ProfileFormData>({
     resolver: yupResolver(profileSchema),
     defaultValues: {
@@ -52,14 +56,65 @@ const ProfileScreen = () => {
 
   const watchedValues = watch();
 
+  const loadProfileImage = useCallback(async () => {
+    if (user) {
+      try {
+        const storedImage = await AsyncStorage.getItem(`profile_image_${user.uid}`);
+        if (storedImage) {
+          setProfileImage(storedImage);
+        }
+      } catch (error) {
+        console.error('Error loading profile image:', error);
+      }
+    }
+  }, [user]);
+
   useEffect(() => {
     if (profile) {
       reset(profile);
       setIsLoading(false);
+      loadProfileImage();
     } else if (user === null) {
       setIsLoading(false);
     }
-  }, [profile, user, reset]);
+  }, [profile, user, reset, loadProfileImage]);
+
+  const handleImagePicker = async (source: 'camera' | 'library') => {
+    const options = {
+      mediaType: 'photo' as const,
+      includeBase64: true,
+      maxWidth: 300,
+      maxHeight: 300,
+      quality: 0.7 as const,
+    };
+
+    const result = source === 'camera'
+      ? await launchCamera(options)
+      : await launchImageLibrary(options);
+
+    if (result.didCancel) {
+      return;
+    }
+
+    if (result.errorCode) {
+      Toast.error('Image selection error: ' + result.errorMessage);
+      return;
+    }
+
+    if (result.assets && result.assets[0].base64 && user) {
+      setIsUploading(true);
+      try {
+        const base64Image = `data:${result.assets[0].type};base64,${result.assets[0].base64}`;
+        await AsyncStorage.setItem(`profile_image_${user.uid}`, base64Image);
+        setProfileImage(base64Image);
+      } catch (error) {
+        console.error('Error saving image:', error);
+        Toast.error('Failed to save image');
+      } finally {
+        setIsUploading(false);
+      }
+    }
+  };
 
   const onSubmit = async (data: ProfileFormData) => {
     if (user) {
@@ -92,6 +147,9 @@ const ProfileScreen = () => {
   const handleLogout = async () => {
     setIsLoggingOut(true);
     try {
+      if (user) {
+        await AsyncStorage.removeItem(`profile_image_${user.uid}`);
+      }
       await auth().signOut();
     } catch (error) {
       console.error('Error signing out:', error);
@@ -139,13 +197,45 @@ const ProfileScreen = () => {
               </View>
 
               <View style={styles.avatarContainer}>
-                <Svg width="100" height="100" viewBox="0 0 120 120">
-                  <Circle cx="60" cy="60" r="60" fill={colors.border} />
-                  <Path
-                    d="M60 65c16.568 0 30-13.432 30-30s-13.432-30-30-30-30 13.432-30 30 13.432 30 30 30zM25 105c0-19.33 15.67-35 35-35s35 15.67 35 35"
-                    fill={colors.textSecondary}
-                  />
-                </Svg>
+                <TouchableOpacity
+                  onPress={() => {
+                    Alert.alert(
+                      'Profile Picture',
+                      'Choose an option',
+                      [
+                        { text: 'Camera', onPress: () => handleImagePicker('camera') },
+                        { text: 'Gallery', onPress: () => handleImagePicker('library') },
+                        { text: 'Cancel', style: 'cancel' },
+                      ]
+                    );
+                  }}
+                  disabled={isUploading}
+                >
+                  {profileImage ? (
+                    <Image source={{ uri: profileImage }} style={styles.avatar} />
+                  ) : (
+                    <View style={styles.avatarPlaceholder}>
+                      <Svg width="100" height="100" viewBox="0 0 120 120">
+                        <Circle cx="60" cy="60" r="60" fill={colors.border} />
+                        <Path
+                          d="M60 65c16.568 0 30-13.432 30-30s-13.432-30-30-30-30 13.432-30 30 13.432 30 30 30zM25 105c0-19.33 15.67-35 35-35s35 15.67 35 35"
+                          fill={colors.textSecondary}
+                        />
+                      </Svg>
+                    </View>
+                  )}
+                  <View style={styles.editBadge}>
+                    <Svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <Path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                      <Circle cx="12" cy="13" r="4" />
+                    </Svg>
+                  </View>
+                  {isUploading && (
+                    <View style={styles.uploadOverlay}>
+                      <ActivityIndicator color="white" />
+                    </View>
+                  )}
+                </TouchableOpacity>
               </View>
               <Text style={styles.userName}>
                 {watchedValues.firstName} {watchedValues.lastName}
@@ -288,11 +378,42 @@ const styles = StyleSheet.create({
   },
   avatarContainer: {
     marginBottom: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 5,
+    position: 'relative',
+  },
+  avatar: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: colors.border,
+  },
+  avatarPlaceholder: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: colors.border,
+    justifyContent: 'center',
+    alignItems: 'center',
+    overflow: 'hidden',
+  },
+  editBadge: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    backgroundColor: colors.primary,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 3,
+    borderColor: colors.surface,
+  },
+  uploadOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    borderRadius: 50,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   userName: {
     fontSize: 22,

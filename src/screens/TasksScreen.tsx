@@ -42,7 +42,7 @@ const TasksScreen = () => {
     );
 
     return () => unsubscribe();
-  }, [user]);
+  }, [user, setIsLoading]);
 
   const filteredTasks = useMemo(() => {
     const { startDate, endDate } = getDateRange(filter);

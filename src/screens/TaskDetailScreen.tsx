@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import firestore from '@react-native-firebase/firestore';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -18,21 +19,28 @@ const TaskDetailScreen = () => {
   const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
-    const fetchTask = async () => {
-      setIsLoading(true);
-      try {
-        const data = await taskService.getTaskById(taskId);
-        setTask(data);
-      } catch (error) {
-        console.error('Error fetching task:', error);
-        Toast.error('Failed to fetch task');
-      } finally {
-        setIsLoading(false);
-      }
-    };
+    setIsLoading(true);
+    const unsubscribe = firestore()
+      .collection('tasks')
+      .doc(taskId)
+      .onSnapshot(
+        (documentSnapshot) => {
+          if (documentSnapshot.exists()) {
+            setTask({ id: documentSnapshot.id, ...documentSnapshot.data() } as Task);
+          } else {
+            setTask(null);
+          }
+          setIsLoading(false);
+        },
+        (error) => {
+          console.error('Error listening to task:', error);
+          Toast.error('Failed to listen to task updates');
+          setIsLoading(false);
+        }
+      );
 
-    fetchTask();
-  }, [taskId]);
+    return () => unsubscribe();
+  }, [taskId, setIsLoading]);
 
   if (!task) {
     return (

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useForm } from 'react-hook-form';
@@ -13,7 +13,7 @@ import FormDatePicker from '../components/FormDatePicker';
 import { taskService } from '../services/taskService';
 import { useAuth } from '../hooks/useAuth';
 import { useLoading } from '../context/LoadingContext';
-import { Task, TaskPriority, TaskStatus } from '../types/task';
+import { TaskPriority, TaskStatus } from '../types/task';
 import { Toast } from 'toastify-react-native';
 
 const schema = yup.object().shape({
@@ -52,7 +52,6 @@ const TaskFormScreen = () => {
   const taskId = route.params?.taskId;
 
   const isEditing = !!taskId;
-  const [task, setTask] = useState<Task | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   const {
@@ -79,7 +78,6 @@ const TaskFormScreen = () => {
         try {
           const taskData = await taskService.getTaskById(taskId);
           if (taskData) {
-            setTask(taskData);
             reset({
               title: taskData.title,
               description: taskData.description,
@@ -98,7 +96,7 @@ const TaskFormScreen = () => {
     };
 
     fetchTask();
-  }, [isEditing, taskId, reset]);
+  }, [isEditing, taskId, reset, setIsLoading]);
 
   const onSubmit = async (data: FormData) => {
     if (!user) return;

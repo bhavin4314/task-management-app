@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  TouchableOpacity,
   SafeAreaView,
 } from 'react-native';
 import { colors } from '../theme/colors';
@@ -60,7 +59,7 @@ const DashboardScreen = () => {
     );
 
     return () => unsubscribe();
-  }, [user]);
+  }, [user, setIsLoading]);
 
   const getDailyQuote = () => {
     const now = new Date();
